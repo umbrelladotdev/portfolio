@@ -140,6 +140,48 @@ directement à … » — c'est le comportement voulu, pas un bug.
 
 ---
 
+## Mettre à jour le site
+
+### A. Code, design, pages
+
+```bash
+git add -A && git commit -m "…" && git push
+```
+
+La CI reconstruit l'image. Sur le VPS : `docker compose pull && docker compose up -d`.
+Ou rien du tout si le déploiement automatique est activé (voir plus bas).
+
+### B. Contenu (projets, expériences, distinctions) — aujourd'hui
+
+Le contenu vit dans `content/*.ts`. Modifier un projet, c'est modifier un fichier :
+commit → push → rebuild → redéploiement. Trois minutes, mais ça reste un `git push`.
+
+### C. Contenu — après branchement de Sanity
+
+Publier depuis le Studio, sans toucher au dépôt : le webhook `/api/revalidate`
+régénère les pages concernées. C'est la raison pour laquelle le CMS est dans le
+plan : à partir de là, **une mise à jour de contenu ne redéploie rien**.
+
+### D. Activer le déploiement automatique
+
+Dans le workflow, le job `deploy` est inactif par défaut. Pour l'activer :
+
+| Type | Nom | Valeur |
+|---|---|---|
+| Secret | `SSH_HOST` | IP ou hostname du VPS |
+| Secret | `SSH_USER` | utilisateur de déploiement |
+| Secret | `SSH_KEY` | clé privée ed25519 (sans passphrase) |
+| Variable | `DEPLOY_PATH` | chemin du `docker-compose.yml` sur le VPS |
+| Variable | `DEPLOY_ENABLED` | `true` |
+
+Côté VPS, la clé publique correspondante va dans `~/.ssh/authorized_keys`, et
+l'utilisateur doit pouvoir lancer `docker compose` (groupe `docker`).
+
+Sans ça : `docker compose pull && docker compose up -d` à la main après chaque
+push. C'est parfaitement acceptable pour un site qui change une fois par mois.
+
+---
+
 ## Checklist de sortie
 
 - [ ] `https://mbrella.dev` répond 200
