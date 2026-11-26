@@ -1,11 +1,40 @@
+# Déploiement VPS derrière Traefik (déjà en place).
+# À adapter : le nom de l'entrypoint (websecure) et du certresolver (letsencrypt)
+# doivent correspondre à ta config Traefik.
+
 services:
   web:
-    image: ghcr.io/umbrelladotdev/umbrella-dev:latest
+    image: ghcr.io/umbrelladotdev/portfolio:latest
+    container_name: umbrella-web
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:3000:3000"
-    environment:
-      NODE_ENV: production
-      # Renseigner au run si le formulaire doit envoyer :
-      # RESEND_API_KEY=...
-      # CONTACT_TO=umbrelladotdev@gmail.com
+    env_file:
+      - .env
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+
+      # --- apex : mbrella.dev
+      - traefik.http.routers.umbrella.rule=Host(`mbrella.dev`)
+      - traefik.http.routers.umbrella.entrypoints=websecure
+      - traefik.http.routers.umbrella.tls=true
+      - traefik.http.routers.umbrella.tls.certresolver=letsencrypt
+      - traefik.http.routers.umbrella.service=umbrella
+
+      # --- www : redirection permanente vers l'apex
+      - traefik.http.routers.umbrella-www.rule=Host(`www.mbrella.dev`)
+      - traefik.http.routers.umbrella-www.entrypoints=websecure
+      - traefik.http.routers.umbrella-www.tls=true
+      - traefik.http.routers.umbrella-www.tls.certresolver=letsencrypt
+      - traefik.http.routers.umbrella-www.middlewares=umbrella-www-redirect
+      - traefik.http.middlewares.umbrella-www-redirect.redirectregex.regex=^https?://www\.mbrella\.dev/(.*)
+      - traefik.http.middlewares.umbrella-www-redirect.redirectregex.replacement=https://mbrella.dev/${1}
+      - traefik.http.middlewares.umbrella-www-redirect.redirectregex.permanent=true
+
+      # --- service
+      - traefik.http.services.umbrella.loadbalancer.server.port=3000
+
+networks:
+  traefik:
+    external: true

@@ -41,6 +41,26 @@ sans README ni .gitignore, sinon le push est refusé).
 > `NEXT_PUBLIC_SITE_URL` est lue **au build**. Si tu la changes plus tard, il faut
 > redéployer, sinon les canoniques et le sitemap gardent l'ancienne valeur.
 
+## 2 bis. Déploiement Docker (VPS + Traefik)
+
+Le dépôt contient `Dockerfile`, `docker-compose.yml` et un workflow qui publie
+l'image sur GHCR à chaque push sur `main`.
+
+```bash
+# sur le VPS
+docker login ghcr.io -u umbrelladotdev      # PAT avec read:packages (ou package public)
+docker compose pull && docker compose up -d
+```
+
+Le compose est déjà étiqueté pour Traefik (routeur `mbrella.dev`, redirection
+`www`, port 3000, réseau externe `traefik`). Deux choses à adapter à ton
+installation : le nom de l'entrypoint (`websecure`) et du certresolver
+(`letsencrypt`) dans les labels.
+
+À savoir : `NEXT_PUBLIC_SITE_URL` et `NEXT_PUBLIC_GTM_ID` sont **figées au
+build**. Pour les changer : Settings → Variables sur GitHub (`SITE_URL`,
+`GTM_ID`), puis push (ou relancer le workflow) pour reconstruire l'image.
+
 ## 3. Brancher le domaine
 
 Dans le projet Vercel → **Settings → Domains** → ajoute :
