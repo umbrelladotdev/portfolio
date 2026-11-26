@@ -1,0 +1,11 @@
+services:
+  web:
+    image: ghcr.io/umbrelladotdev/umbrella-dev:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      # Renseigner au run si le formulaire doit envoyer :
+      # RESEND_API_KEY=...
+      # CONTACT_TO=umbrelladotdev@gmail.com
